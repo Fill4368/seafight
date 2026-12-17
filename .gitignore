@@ -1,3 +1,5 @@
+.vs/
+.venv/
 build/
 __pycache__/
 *.so
