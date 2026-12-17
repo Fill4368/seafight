@@ -98,37 +98,39 @@ ShotResult Board::shoot(int x, int y) {
     if (grid_[y][x] == Cell::Miss || grid_[y][x] == Cell::Hit) {
         return ShotResult::Invalid;
     }
-
     shots_.push_back({ x, y });
-
     if (grid_[y][x] == Cell::Water) {
         grid_[y][x] = Cell::Miss;
         return ShotResult::Miss;
     }
+
     grid_[y][x] = Cell::Hit;
     for (int i = 0; i < ships_.size(); ++i) {
-        if (ships_[i].hit(x, y)) {
+        if (ships_[i].contains(x, y)) {
+            ships_[i].hit(x, y);
             if (ships_[i].is_sunk()) {
+                std::vector<std::pair<int, int>> sunk_cells = ships_[i].cells();
+
+                for (int c = 0; c < sunk_cells.size(); ++c) {
+                    int cx = sunk_cells[c].first;
+                    int cy = sunk_cells[c].second;
+
+                    for (int dy = -1; dy <= 1; ++dy) {
+                        for (int dx = -1; dx <= 1; ++dx) {
+                            int nx = cx + dx;
+                            int ny = cy + dy;
+
+                            if (is_inside(nx, ny) && grid_[ny][nx] == Cell::Water) {
+                                grid_[ny][nx] = Cell::Miss;
+                            }
+                        }
+                    }
+                }
                 return ShotResult::Sunk;
             }
             return ShotResult::Hit;
         }
     }
+
     return ShotResult::Hit;
-}
-
-bool Board::all_sunk() const {
-    if (ships_.empty()) {
-        return false;
-    }
-    for (int i = 0; i < ships_.size(); ++i) {
-        if (!ships_[i].is_sunk()) {
-            return false;
-        }
-    }
-    return true;
-}
-
-std::vector<std::vector<double>> Board::heat_map() const {
-    return std::vector<std::vector<double>>(SIZE, std::vector<double>(SIZE, 0.0));
 }
