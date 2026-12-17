@@ -22,3 +22,9 @@ target_include_directories(battleship_core PRIVATE core)
 
 # Заготовка для будущих C++ юнит-тестов (требование из ТЗ)
 enable_testing()
+
+# Юнит-тесты класса Board
+add_executable(test_board tests/cpp/test_board.cpp core/board.cpp core/ship.cpp)
+target_include_directories(test_board PRIVATE core)
+add_test(NAME BoardTests COMMAND test_board)
+
