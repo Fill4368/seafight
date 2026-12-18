@@ -1,0 +1,128 @@
+#include "bot.h"
+#include <cstdlib>
+
+Bot::Bot(const Board& board) : board_(board) {
+    for (int y = 0; y < Board::SIZE; ++y) {
+        for (int x = 0; x < Board::SIZE; ++x) {
+            forbidden_[y][x] = false;
+        }
+    }
+    heat_ = std::vector<std::vector<double>>(Board::SIZE, std::vector<double>(Board::SIZE, 0.0));
+}
+
+bool Bot::is_inside(int x, int y) const {
+    return x >= 0 && x < Board::SIZE && y >= 0 && y < Board::SIZE;
+}
+
+void Bot::mark_around_sunk() {
+    for (int i = 0; i < wounded_.size(); ++i) {
+        int cx = wounded_[i].first;
+        int cy = wounded_[i].second;
+
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                int nx = cx + dx;
+                int ny = cy + dy;
+                if (is_inside(nx, ny)) {
+                    forbidden_[ny][nx] = true;
+                }
+            }
+        }
+    }
+}
+
+void Bot::on_result(int x, int y, ShotResult result) {
+    if (!is_inside(x, y)) {
+        return;
+    }
+
+    forbidden_[y][x] = true;
+
+    if (result == ShotResult::Hit) {
+        wounded_.push_back({ x, y });
+
+        if (wounded_.size() >= 2) {
+            has_orientation_ = true;
+            if (wounded_[0].second == wounded_[1].second) {
+                orientation_ = Orientation::Horizontal;
+            }
+            else {
+                orientation_ = Orientation::Vertical;
+            }
+        }
+    }
+    else if (result == ShotResult::Sunk) {
+        wounded_.push_back({ x, y });
+        mark_around_sunk();
+        wounded_.clear();
+        has_orientation_ = false;
+    }
+}
+
+std::pair<int, int> Bot::move() {
+    if (!wounded_.empty()) {
+        std::vector<std::pair<int, int>> candidates;
+
+        if (has_orientation_) {
+            for (int i = 0; i < wounded_.size(); ++i) {
+                int wx = wounded_[i].first;
+                int wy = wounded_[i].second;
+
+                if (orientation_ == Orientation::Horizontal) {
+                    if (is_inside(wx - 1, wy) && !forbidden_[wy][wx - 1]) {
+                        candidates.push_back({ wx - 1, wy });
+                    }
+                    if (is_inside(wx + 1, wy) && !forbidden_[wy][wx + 1]) {
+                        candidates.push_back({ wx + 1, wy });
+                    }
+                }
+                else {
+                    if (is_inside(wx, wy - 1) && !forbidden_[wy - 1][wx]) {
+                        candidates.push_back({ wx, wy - 1 });
+                    }
+                    if (is_inside(wx, wy + 1) && !forbidden_[wy + 1][wx]) {
+                        candidates.push_back({ wx, wy + 1 });
+                    }
+                }
+            }
+        }
+        if (candidates.empty()) {
+            int wx = wounded_[0].first;
+            int wy = wounded_[0].second;
+            int dx[4] = { -1, 1, 0, 0 };
+            int dy[4] = { 0, 0, -1, 1 };
+
+            for (int d = 0; d < 4; ++d) {
+                int nx = wx + dx[d];
+                int ny = wy + dy[d];
+                if (is_inside(nx, ny) && !forbidden_[ny][nx]) {
+                    candidates.push_back({ nx, ny });
+                }
+            }
+        }
+
+        if (!candidates.empty()) {
+            int idx = rand() % candidates.size();
+            return candidates[idx];
+        }
+    }
+    std::vector<std::pair<int, int>> free_cells;
+    for (int y = 0; y < Board::SIZE; ++y) {
+        for (int x = 0; x < Board::SIZE; ++x) {
+            if (!forbidden_[y][x]) {
+                free_cells.push_back({ x, y });
+            }
+        }
+    }
+
+    if (!free_cells.empty()) {
+        int idx = rand() % free_cells.size();
+        return free_cells[idx];
+    }
+
+    return { 0, 0 };
+}
+
+const std::vector<std::vector<double>>& Bot::last_heat_map() const {
+    return heat_;
+}

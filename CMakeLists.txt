@@ -28,3 +28,13 @@ add_executable(test_board tests/cpp/test_board.cpp core/board.cpp core/ship.cpp)
 target_include_directories(test_board PRIVATE core)
 add_test(NAME BoardTests COMMAND test_board)
 
+# Юнит-тесты класса Bot
+add_executable(test_bot tests/cpp/test_bot.cpp core/bot.cpp core/board.cpp core/ship.cpp)
+target_include_directories(test_bot PRIVATE core)
+add_test(NAME BotTests COMMAND test_bot)
+
+add_executable(test_ship tests/cpp/test_ship.cpp core/ship.cpp)
+target_include_directories(test_ship PRIVATE core)
+add_test(NAME ShipTests COMMAND test_ship)
+
+
