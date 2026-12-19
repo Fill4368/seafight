@@ -23,18 +23,22 @@ target_include_directories(battleship_core PRIVATE core)
 # Заготовка для будущих C++ юнит-тестов (требование из ТЗ)
 enable_testing()
 
-# Юнит-тесты класса Board
-add_executable(test_board tests/cpp/test_board.cpp core/board.cpp core/ship.cpp)
-target_include_directories(test_board PRIVATE core)
-add_test(NAME BoardTests COMMAND test_board)
-
-# Юнит-тесты класса Bot
-add_executable(test_bot tests/cpp/test_bot.cpp core/bot.cpp core/board.cpp core/ship.cpp)
-target_include_directories(test_bot PRIVATE core)
-add_test(NAME BotTests COMMAND test_bot)
-
+# 1. Тесты корабля
 add_executable(test_ship tests/cpp/test_ship.cpp core/ship.cpp)
 target_include_directories(test_ship PRIVATE core)
 add_test(NAME ShipTests COMMAND test_ship)
 
+# 2. Тесты поля
+add_executable(test_board tests/cpp/test_board.cpp core/board.cpp core/ship.cpp)
+target_include_directories(test_board PRIVATE core)
+add_test(NAME BoardTests COMMAND test_board)
 
+# 3. Тесты бота
+add_executable(test_bot tests/cpp/test_bot.cpp core/bot.cpp core/board.cpp core/ship.cpp)
+target_include_directories(test_bot PRIVATE core)
+add_test(NAME BotTests COMMAND test_bot)
+
+# 4. Тесты состояния игры
+add_executable(test_gamestate tests/cpp/test_gamestate.cpp core/game_state.cpp)
+target_include_directories(test_gamestate PRIVATE core)
+add_test(NAME GameStateTests COMMAND test_gamestate)
