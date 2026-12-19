@@ -59,6 +59,56 @@ void Bot::on_result(int x, int y, ShotResult result) {
     }
 }
 
+void Bot::update_heat_map() {
+    for (int y = 0; y < Board::SIZE; ++y) {
+        for (int x = 0; x < Board::SIZE; ++x) {
+            heat_[y][x] = 0.0;
+        }
+    }
+
+    for (int size = 1; size <= 4; ++size) {
+        for (int y = 0; y < Board::SIZE; ++y) {
+            for (int x = 0; x < Board::SIZE; ++x) {
+
+                if (x + size <= Board::SIZE) {
+                    bool can_place = true;
+                    for (int k = 0; k < size; ++k) {
+                        int cx = x + k;
+                        int cy = y;
+                        if (forbidden_[cy][cx] || board_.cell(cx, cy) == Cell::Miss || board_.cell(cx, cy) == Cell::Hit) {
+                            can_place = false;
+                            break;
+                        }
+                    }
+                    if (can_place) {
+                        for (int k = 0; k < size; ++k) {
+                            heat_[y][x + k] += 1.0;
+                        }
+                    }
+                }
+
+                if (size > 1 && y + size <= Board::SIZE) {
+                    bool can_place = true;
+                    for (int k = 0; k < size; ++k) {
+                        int cx = x;
+                        int cy = y + k;
+                        if (forbidden_[cy][cx] || board_.cell(cx, cy) == Cell::Miss || board_.cell(cx, cy) == Cell::Hit) {
+                            can_place = false;
+                            break;
+                        }
+                    }
+                    if (can_place) {
+                        for (int k = 0; k < size; ++k) {
+                            heat_[y + k][x] += 1.0;
+                        }
+                    }
+                }
+
+            }
+        }
+    }
+}
+
 std::pair<int, int> Bot::move() {
     if (!wounded_.empty()) {
         std::vector<std::pair<int, int>> candidates;
@@ -86,6 +136,7 @@ std::pair<int, int> Bot::move() {
                 }
             }
         }
+
         if (candidates.empty()) {
             int wx = wounded_[0].first;
             int wy = wounded_[0].second;
@@ -106,18 +157,30 @@ std::pair<int, int> Bot::move() {
             return candidates[idx];
         }
     }
-    std::vector<std::pair<int, int>> free_cells;
+
+    update_heat_map();
+
+    double max_heat = -1.0;
+    std::vector<std::pair<int, int>> best_cells;
+
     for (int y = 0; y < Board::SIZE; ++y) {
         for (int x = 0; x < Board::SIZE; ++x) {
             if (!forbidden_[y][x]) {
-                free_cells.push_back({ x, y });
+                if (heat_[y][x] > max_heat) {
+                    max_heat = heat_[y][x];
+                    best_cells.clear();
+                    best_cells.push_back({ x, y });
+                }
+                else if (heat_[y][x] == max_heat) {
+                    best_cells.push_back({ x, y });
+                }
             }
         }
     }
 
-    if (!free_cells.empty()) {
-        int idx = rand() % free_cells.size();
-        return free_cells[idx];
+    if (!best_cells.empty()) {
+        int idx = rand() % best_cells.size();
+        return best_cells[idx];
     }
 
     return { 0, 0 };

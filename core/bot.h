@@ -21,4 +21,5 @@ private:
 
     bool is_inside(int x, int y) const;
     void mark_around_sunk();
+    void update_heat_map();
 };

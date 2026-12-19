@@ -2,6 +2,7 @@
 #include <cassert>
 #include <iostream>
 #include <cmath>
+#include <chrono>
 
 int main() {
     // Кейс 1: когда раненых нет, move() возвращает валидную клетку внутри поля
@@ -57,6 +58,71 @@ int main() {
         assert(!(after_sunk.first >= 2 && after_sunk.first <= 6 &&
             after_sunk.second >= 3 && after_sunk.second <= 5));
     }
+
+    // --- Тесты для Issue #8: Heat Map ---
+
+    // Кейс 1: на пустом поле центральные клетки имеют больший вес, чем угловые, и карта симметрична
+    Board empty_hm;
+    Bot hm_bot(empty_hm);
+    hm_bot.move(); // запускает расчёт heat map
+    const auto& map1 = hm_bot.last_heat_map();
+
+    assert(map1[4][4] > map1[0][0]);       // центр выгоднее угла
+    assert(map1[0][0] == map1[9][9]);      // диагональная симметрия углов
+    assert(map1[0][9] == map1[9][0]);
+    assert(map1[4][4] == map1[5][5]);      // симметрия центра
+
+    // Кейс 2: потопленный однопалубный корабль в углу (0,0) -> обводка (1,0), (0,1), (1,1) имеет heat == 0
+    Board corner_board;
+    corner_board.place_ship(0, 0, 1, Orientation::Horizontal);
+    Bot corner_bot(corner_board);
+    ShotResult s_res = corner_board.shoot(0, 0);
+    corner_bot.on_result(0, 0, s_res);
+    corner_bot.move();
+    const auto& map2 = corner_bot.last_heat_map();
+
+    assert(map2[0][0] == 0.0);
+    assert(map2[0][1] == 0.0);
+    assert(map2[1][0] == 0.0);
+    assert(map2[1][1] == 0.0);
+
+    // Кейс 3: move() всегда возвращает клетку с максимальным значением heat_ на 10 случайных полях
+    for (int seed = 10; seed < 20; ++seed) {
+        Board rand_b(seed);
+        rand_b.random_fleet();
+        Bot rand_bot(rand_b);
+
+        // Сделаем пару промахов для разнообразия карты
+        rand_bot.on_result(seed % 10, (seed * 3) % 10, ShotResult::Miss);
+
+        std::pair<int, int> chosen = rand_bot.move();
+        const auto& current_map = rand_bot.last_heat_map();
+
+        double max_val = -1.0;
+        for (int y = 0; y < Board::SIZE; ++y) {
+            for (int x = 0; x < Board::SIZE; ++x) {
+                if (current_map[y][x] > max_val) {
+                    max_val = current_map[y][x];
+                }
+            }
+        }
+        assert(current_map[chosen.second][chosen.first] == max_val);
+    }
+
+    // Замер времени по DoD: среднее время одного хода на 1000 вызовов move() <= 1 мс
+    Board bench_board;
+    Bot bench_bot(bench_board);
+    auto start_time = std::chrono::high_resolution_clock::now();
+    for (int i = 0; i < 1000; ++i) {
+        bench_bot.move();
+    }
+    auto end_time = std::chrono::high_resolution_clock::now();
+    double total_ms = std::chrono::duration<double, std::milli>(end_time - start_time).count();
+    double avg_ms = total_ms / 1000.0;
+
+    std::cout << "Average Bot::move() time: " << avg_ms << " ms" << std::endl;
+    assert(avg_ms <= 1.0);
+
 
     std::cout << "All Bot tests passed successfully!" << std::endl;
     return 0;
