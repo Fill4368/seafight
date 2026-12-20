@@ -1,7 +1,13 @@
+"""Игровой цикл (7 шагов из ТЗ) для режимов «человек vs бот» и «бот vs бот».
+
+Игрок 0 ходит первым. Поле board[i] — поле игрока i; игрок i стреляет по
+board[1 - i]. Бот игрока i хранит ссылку на поле, по которому стреляет.
+"""
 import random
 
 import battleship_core as bc
 
+from game_log import save_game_auto
 from input import ask_coord, format_coord
 from render import SIZE, render_two_boards
 
@@ -107,6 +113,9 @@ def play_human_vs_bot(seed: int | None = None) -> dict:
     print(render_two_boards(human_board, bot_board))
     out = _play(boards, (human_move, bot.move), (None, bot), show)
     out["winner"] = {0: "human", 1: "bot"}.get(out.pop("winner_index"))
+    out["accuracy"] = {"human": out["accuracy"][0], "bot": out["accuracy"][1]}
+    out["mode"] = "human_vs_bot"
+    out["bots"] = {"bot": "heat"}
     out["seed"] = seed
     return out
 
@@ -130,17 +139,25 @@ def play_bot_vs_bot(bot1_type: str, bot2_type: str, seed: int | None = None,
 
     out = _play(boards, (bot1.move, bot2.move), (bot1, bot2), show if render else None)
     out["winner"] = {0: "bot1", 1: "bot2"}.get(out.pop("winner_index"))
+    out["accuracy"] = {"bot1": out["accuracy"][0], "bot2": out["accuracy"][1]}
+    out["mode"] = "bot_vs_bot"
+    out["bots"] = {"bot1": bot1_type, "bot2": bot2_type}
     out["seed"] = seed
     return out
 
 
-def run_bot_series(bot1_type: str, bot2_type: str, games: int, seed: int = 1) -> dict:
-    """Прогон N партий бот vs бот; возвращает сводную статистику."""
+def run_bot_series(bot1_type: str, bot2_type: str, games: int, seed: int = 1,
+                   save_dir: str | None = None) -> dict:
+    """Прогон N партий бот vs бот; возвращает сводную статистику.
+
+    Если задан save_dir, каждая партия сохраняется туда отдельным JSON-логом."""
     wins = {"bot1": 0, "bot2": 0}
     aborted = 0
     moves_total = 0
     for i in range(games):
         res = play_bot_vs_bot(bot1_type, bot2_type, seed + 10 * i)
+        if save_dir is not None:
+            save_game_auto(res, save_dir)
         if res["winner"] is None:
             aborted += 1
             continue

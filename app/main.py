@@ -2,8 +2,10 @@
 import os
 import sys
 
+# battleship_core (.so/.pyd) лежит в корне проекта, на уровень выше app/
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from game_log import LOGS_DIR, GameLogError, save_game_auto, summary
 from game_loop import play_bot_vs_bot, play_human_vs_bot, run_bot_series
 
 DEFAULT_GAMES = 100
@@ -14,9 +16,10 @@ def menu() -> int:
     while True:
         print("\n1 — человек против бота")
         print("2 — бот против бота (сравнение стратегий)")
+        print("3 — сводка по сохранённым партиям")
         print("0 — выход")
         choice = input("Выбор: ").strip()
-        if choice in ("0", "1", "2"):
+        if choice in ("0", "1", "2", "3"):
             return int(choice)
         print("Некорректный ввод, попробуйте ещё раз")
 
@@ -32,8 +35,17 @@ def ask_games() -> int:
         print("Некорректный ввод, попробуйте ещё раз")
 
 
+def save_log(result: dict) -> None:
+    """Сохраняет партию в logs/; ошибка записи не должна ронять игру."""
+    try:
+        print(f"Партия сохранена: {save_game_auto(result, LOGS_DIR)}")
+    except (OSError, GameLogError) as e:
+        print(f"Не удалось сохранить партию: {e}")
+
+
 def run_human_vs_bot() -> None:
     result = play_human_vs_bot()
+    save_log(result)
     if result["winner"] == "human":
         print("\nВы победили!")
     elif result["winner"] == "bot":
@@ -41,29 +53,23 @@ def run_human_vs_bot() -> None:
     else:
         print("\nПартия прервана из-за сбоя бота.")
     print(f"Всего выстрелов: {result['moves']}. "
-          f"Меткость: вы {result['accuracy'][0]:.0%}, бот {result['accuracy'][1]:.0%}")
+          f"Меткость: вы {result['accuracy']['human']:.0%}, бот {result['accuracy']['bot']:.0%}")
 
 
 def run_bot_vs_bot() -> None:
     games = ask_games()
     if games == 1:
         res = play_bot_vs_bot("hunt", "heat", render=True)
+        save_log(res)
         print(f"\nПобедитель: {res['winner']}, выстрелов: {res['moves']}")
         return
-    stats = run_bot_series("hunt", "heat", games)
-    done = games - stats["aborted"]
-    print(f"\nСыграно партий: {done} из {games}")
-    for key, label in (("bot1", "hunt (ходит первым)"), ("bot2", "heat")):
-        wins = stats["wins"][key]
-        share = wins / done if done else 0
-        print(f"  {label}: {wins} побед ({share:.0%})")
-    print(f"Среднее число выстрелов за партию: {stats['avg_moves']:.1f}")
-    if stats["aborted"]:
-        print(f"Прервано из-за сбоя бота: {stats['aborted']}")
+    run_bot_series("hunt", "heat", games, save_dir=LOGS_DIR)
+    print(f"\nСыграно {games} партий (hunt ходит первым), логи в {LOGS_DIR}\n")
+    print(summary(LOGS_DIR))
 
 
 def main() -> int:
-    if hasattr(sys.stdout, "reconfigure"):
+    if hasattr(sys.stdout, "reconfigure"):  # символы □ ■ в консоли Windows
         sys.stdout.reconfigure(encoding="utf-8")
     try:
         while True:
@@ -72,8 +78,10 @@ def main() -> int:
                 return 0
             if choice == 1:
                 run_human_vs_bot()
-            else:
+            elif choice == 2:
                 run_bot_vs_bot()
+            else:
+                print("\n" + summary(LOGS_DIR))
     except (KeyboardInterrupt, EOFError):
         print("\nИгра прервана. До встречи!")
         return 0
