@@ -14,7 +14,6 @@ SHIP = "#"
 
 LETTERS = "abcdefghij"
 
-# Ширина одного поля: "NN " (3) + 10 клеток через пробел (19) = 22
 BOARD_WIDTH = 3 + SIZE * 2 - 1
 GAP = "    "
 
@@ -37,7 +36,7 @@ def _symbol(cell, reveal: bool) -> str:
         return MISS
     if name == "Ship" and reveal:
         return SHIP
-    return WATER  # вода, а у врага ещё и нетронутые корабли
+    return WATER 
 
 
 def _board_lines(board, reveal: bool) -> list[str]:

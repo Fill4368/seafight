@@ -123,6 +123,49 @@ int main() {
     std::cout << "Average Bot::move() time: " << avg_ms << " ms" << std::endl;
     assert(avg_ms <= 1.0);
 
+    // --- Стратегия Hunt: случайный поиск + то же добивание ---
+
+    // Hunt-1: после попадания в (5,5) добивает соседей, после двух в линию — только вдоль линии
+    Board hunt_empty;
+    Bot hunt_bot(hunt_empty, Strategy::Hunt);
+    hunt_bot.on_result(5, 5, ShotResult::Hit);
+    std::pair<int, int> h1 = hunt_bot.move();
+    assert(std::abs(h1.first - 5) + std::abs(h1.second - 5) == 1);
+    hunt_bot.on_result(6, 5, ShotResult::Hit);
+    for (int i = 0; i < 20; ++i) {
+        std::pair<int, int> h2 = hunt_bot.move();
+        assert(h2.second == 5 && (h2.first == 4 || h2.first == 7));
+    }
+
+    // Hunt-2: на полных флотах бот не стреляет в обстрелянные клетки и топит весь флот
+    for (int seed = 1; seed <= 20; ++seed) {
+        Board hb(seed);
+        hb.random_fleet();
+        Bot bot(hb, Strategy::Hunt);
+        int shots = 0;
+        while (!hb.all_sunk()) {
+            std::pair<int, int> s = bot.move();
+            ShotResult r = hb.shoot(s.first, s.second);
+            assert(r != ShotResult::Invalid);
+            bot.on_result(s.first, s.second, r);
+            ++shots;
+            assert(shots <= Board::SIZE * Board::SIZE);
+        }
+    }
+
+    // Hunt-3: все клетки обстреляны -> (-1, -1), shoot() даёт Invalid (у обеих стратегий)
+    for (Strategy st : { Strategy::Hunt, Strategy::Heat }) {
+        Board full;
+        Bot exhausted(full, st);
+        for (int y = 0; y < Board::SIZE; ++y) {
+            for (int x = 0; x < Board::SIZE; ++x) {
+                exhausted.on_result(x, y, ShotResult::Miss);
+            }
+        }
+        std::pair<int, int> none = exhausted.move();
+        assert(none.first == -1 && none.second == -1);
+        assert(full.shoot(none.first, none.second) == ShotResult::Invalid);
+    }
 
     std::cout << "All Bot tests passed successfully!" << std::endl;
     return 0;

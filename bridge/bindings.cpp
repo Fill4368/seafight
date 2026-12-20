@@ -22,6 +22,10 @@ PYBIND11_MODULE(battleship_core, m) {
         .value("Miss", Cell::Miss)
         .value("Hit", Cell::Hit);
 
+    py::enum_<Strategy>(m, "Strategy")
+        .value("Heat", Strategy::Heat)
+        .value("Hunt", Strategy::Hunt);
+
     py::enum_<ShotResult>(m, "ShotResult")
         .value("Miss", ShotResult::Miss)
         .value("Hit", ShotResult::Hit)
@@ -40,7 +44,8 @@ PYBIND11_MODULE(battleship_core, m) {
 
     // Бот
     py::class_<Bot>(m, "Bot")
-        .def(py::init<const Board&>(), py::keep_alive<1, 2>())
+        .def(py::init<const Board&, Strategy>(), py::arg("board"),
+             py::arg("strategy") = Strategy::Heat, py::keep_alive<1, 2>())
         .def("move", &Bot::move)
         .def("on_result", &Bot::on_result)
         .def("last_heat_map", &Bot::last_heat_map);

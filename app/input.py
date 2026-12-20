@@ -24,6 +24,11 @@ def parse_coord(s: str) -> tuple[int, int] | None:
     return ord(letter.lower()) - ord("a"), int(num) - 1
 
 
+def format_coord(x: int, y: int) -> str:
+    """(0, 4) -> 'a5'. Обратная к parse_coord (для сообщений игроку)."""
+    return f"{chr(ord('a') + x)}{y + 1}"
+
+
 def ask_coord(valid_cells: set[tuple[int, int]]) -> tuple[int, int]:
     """Спрашивает координату, пока не введут клетку из valid_cells.
 
