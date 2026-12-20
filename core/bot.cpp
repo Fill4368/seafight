@@ -1,7 +1,7 @@
 #include "bot.h"
 #include <cstdlib>
 
-Bot::Bot(const Board& board) : board_(board) {
+Bot::Bot(const Board& board, Strategy strategy) : board_(board), strategy_(strategy) {
     for (int y = 0; y < Board::SIZE; ++y) {
         for (int x = 0; x < Board::SIZE; ++x) {
             forbidden_[y][x] = false;
@@ -158,6 +158,10 @@ std::pair<int, int> Bot::move() {
         }
     }
 
+    if (strategy_ == Strategy::Hunt) {
+        return random_free_cell();
+    }
+
     update_heat_map();
 
     double max_heat = -1.0;
@@ -183,7 +187,23 @@ std::pair<int, int> Bot::move() {
         return best_cells[idx];
     }
 
-    return { 0, 0 };
+    return { -1, -1 };  
+}
+
+std::pair<int, int> Bot::random_free_cell() const {
+    std::vector<std::pair<int, int>> free_cells;
+    for (int y = 0; y < Board::SIZE; ++y) {
+        for (int x = 0; x < Board::SIZE; ++x) {
+            Cell c = board_.cell(x, y);
+            if (!forbidden_[y][x] && c != Cell::Miss && c != Cell::Hit) {
+                free_cells.push_back({ x, y });
+            }
+        }
+    }
+    if (free_cells.empty()) {
+        return { -1, -1 };
+    }
+    return free_cells[rand() % free_cells.size()];
 }
 
 const std::vector<std::vector<double>>& Bot::last_heat_map() const {

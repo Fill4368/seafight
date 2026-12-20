@@ -5,7 +5,7 @@
 
 class Bot {
 public:
-    explicit Bot(const Board& board);
+    explicit Bot(const Board& board, Strategy strategy = Strategy::Heat);
 
     std::pair<int, int> move();
     void on_result(int x, int y, ShotResult result);
@@ -13,6 +13,7 @@ public:
 
 private:
     const Board& board_;
+    Strategy strategy_;
     std::vector<std::pair<int, int>> wounded_;
     bool forbidden_[Board::SIZE][Board::SIZE];
     std::vector<std::vector<double>> heat_;
@@ -22,4 +23,5 @@ private:
     bool is_inside(int x, int y) const;
     void mark_around_sunk();
     void update_heat_map();
+    std::pair<int, int> random_free_cell() const;
 };
