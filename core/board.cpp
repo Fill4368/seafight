@@ -134,3 +134,19 @@ ShotResult Board::shoot(int x, int y) {
 
     return ShotResult::Hit;
 }
+bool Board::all_sunk() const {
+    if (ships_.empty()) {
+        return false;
+    }
+    for (int i = 0; i < ships_.size(); ++i) {
+        if (!ships_[i].is_sunk()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::vector<std::vector<double>> Board::heat_map() const {
+    return std::vector<std::vector<double>>(SIZE, std::vector<double>(SIZE, 0.0));
+}
+
